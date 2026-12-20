@@ -22,9 +22,43 @@ export default function Contact() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setErrorMsg("");
     setBookingRef("");
+
+    if (formData.name.trim().length < 2) {
+      setErrorMsg("Please enter your full name (at least 2 characters).");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+    if (!/^[+\d()\-\s]{7,30}$/.test(formData.phone.trim())) {
+      setErrorMsg("Please enter a valid phone number (at least 7 digits).");
+      return;
+    }
+    if (formData.location.trim().length < 2) {
+      setErrorMsg("Please enter your city or location.");
+      return;
+    }
+    if (!formData.jurisdiction) {
+      setErrorMsg("Please select a Jurisdiction / Region.");
+      return;
+    }
+    if (!formData.practiceArea) {
+      setErrorMsg("Please select a Practice Area of Interest.");
+      return;
+    }
+    if (formData.message.trim().length < 5) {
+      setErrorMsg("Please enter your message (at least 5 characters).");
+      return;
+    }
+    if (!formData.consentAccepted) {
+      setErrorMsg("Please check the consent box before clicking Book Consultation.");
+      return;
+    }
+
+    setIsSubmitting(true);
 
     try {
       const response = await fetch(`/api/contact`, {
@@ -122,7 +156,7 @@ export default function Contact() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} noValidate className="space-y-6">
                 {/* Honeypot field — invisible to humans, traps automated bots */}
                 <div
                   aria-hidden="true"
@@ -149,6 +183,7 @@ export default function Contact() {
                       type="text"
                       id="name"
                       name="name"
+                      autoComplete="name"
                       value={formData.name}
                       onChange={handleChange}
                       required
@@ -167,6 +202,7 @@ export default function Contact() {
                       type="email"
                       id="email"
                       name="email"
+                      autoComplete="email"
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -186,6 +222,7 @@ export default function Contact() {
                       type="tel"
                       id="phone"
                       name="phone"
+                      autoComplete="tel"
                       value={formData.phone}
                       onChange={handleChange}
                       required
@@ -279,7 +316,10 @@ export default function Contact() {
                   />
                 </div>
 
-                <div className="flex items-start gap-3">
+                <label
+                  htmlFor="consentAccepted"
+                  className="flex items-start gap-3 p-4 rounded-lg border border-slate-300 bg-slate-50 cursor-pointer hover:border-[#0a1628] transition-colors"
+                >
                   <input
                     type="checkbox"
                     id="consentAccepted"
@@ -287,17 +327,39 @@ export default function Contact() {
                     checked={formData.consentAccepted}
                     onChange={handleChange}
                     required
-                    className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0a1628] focus:ring-[#d4af37] cursor-pointer"
+                    style={{ appearance: "checkbox", WebkitAppearance: "checkbox" }}
+                    className="mt-0.5 h-5 w-5 min-w-[20px] min-h-[20px] shrink-0 accent-[#0a1628] border border-slate-400 rounded cursor-pointer"
                   />
-                  <label htmlFor="consentAccepted" className="text-sm text-slate-600 cursor-pointer leading-relaxed">
+                  <span className="text-sm font-medium text-[#0a1628] leading-relaxed select-none">
                     I consent to AP Juris Chambers storing my details *
-                  </label>
-                </div>
+                  </span>
+                </label>
+
+                {errorMsg && (
+                  <div role="alert" className="bg-red-50 border border-red-300 text-red-800 p-4 rounded-lg">
+                    <p className="font-semibold text-sm">{errorMsg}</p>
+                  </div>
+                )}
+
+                {bookingRef && (
+                  <div role="status" className="bg-green-50 border border-green-300 text-green-900 p-5 rounded-lg flex items-start gap-3">
+                    <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-semibold text-base">Thank you — Consultation Booked!</p>
+                      <p className="text-sm mt-1">
+                        Your consultation request has been received. Booking Reference ID:{" "}
+                        <span className="font-mono font-bold bg-green-100 px-2 py-0.5 rounded select-all">
+                          {bookingRef}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                )}
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full md:w-auto px-10 py-4 bg-[#d4af37] text-[#0a1628] rounded hover:bg-[#b8941f] transition-all duration-300 font-bold inline-flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1 disabled:opacity-70 disabled:hover:translate-y-0 disabled:cursor-not-allowed"
+                  className="w-full md:w-auto px-10 py-4 bg-[#d4af37] text-[#0a1628] rounded hover:bg-[#b8941f] transition-all duration-300 font-bold inline-flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1 disabled:opacity-70 disabled:hover:translate-y-0 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {isSubmitting ? "Booking..." : "Book Consultation"}
                   {!isSubmitting && <Send className="w-5 h-5" />}
