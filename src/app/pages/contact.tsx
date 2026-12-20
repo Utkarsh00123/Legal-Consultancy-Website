@@ -5,7 +5,6 @@ const INITIAL_FORM_STATE = {
   name: "",
   email: "",
   phone: "",
-  location: "",
   jurisdiction: "",
   practiceArea: "",
   message: "",
@@ -37,10 +36,6 @@ export default function Contact() {
       setErrorMsg("Please enter a valid phone number (at least 7 digits).");
       return;
     }
-    if (formData.location.trim().length < 2) {
-      setErrorMsg("Please enter your city or location.");
-      return;
-    }
     if (!formData.jurisdiction) {
       setErrorMsg("Please select a Jurisdiction / Region.");
       return;
@@ -49,8 +44,8 @@ export default function Contact() {
       setErrorMsg("Please select a Practice Area of Interest.");
       return;
     }
-    if (formData.message.trim().length < 5) {
-      setErrorMsg("Please enter your message (at least 5 characters).");
+    if (formData.message.trim().length > 5000) {
+      setErrorMsg("Message cannot exceed 5000 characters.");
       return;
     }
     if (!formData.consentAccepted) {
@@ -234,26 +229,6 @@ export default function Contact() {
                   </div>
 
                   <div>
-                    <label htmlFor="location" className="block text-sm font-medium text-[#0a1628] mb-2">
-                      Your Location *
-                    </label>
-                    <input
-                      type="text"
-                      id="location"
-                      name="location"
-                      value={formData.location}
-                      onChange={handleChange}
-                      required
-                      minLength={2}
-                      maxLength={200}
-                      className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all"
-                      placeholder="City, Country"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
                     <label htmlFor="jurisdiction" className="block text-sm font-medium text-[#0a1628] mb-2">
                       Jurisdiction / Region *
                     </label>
@@ -273,46 +248,44 @@ export default function Contact() {
                       <option value="Other">Other</option>
                     </select>
                   </div>
+                </div>
 
-                  <div>
-                    <label htmlFor="practiceArea" className="block text-sm font-medium text-[#0a1628] mb-2">
-                      Practice Area of Interest *
-                    </label>
-                    <select
-                      id="practiceArea"
-                      name="practiceArea"
-                      value={formData.practiceArea}
-                      onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all bg-white"
-                    >
-                      <option value="">Select practice area</option>
-                      <option value="Corporate Law">Corporate Law</option>
-                      <option value="Civil & Criminal Litigation">Civil & Criminal Litigation</option>
-                      <option value="Cross-Border Advisory">Cross-Border Advisory</option>
-                      <option value="Contract Drafting & Compliance">Contract Drafting & Compliance</option>
-                      <option value="Arbitration & Dispute Resolution">Arbitration & Dispute Resolution</option>
-                      <option value="Real Estate & Property Law">Real Estate & Property Law</option>
-                      <option value="General">General</option>
-                    </select>
-                  </div>
+                <div>
+                  <label htmlFor="practiceArea" className="block text-sm font-medium text-[#0a1628] mb-2">
+                    Practice Area of Interest *
+                  </label>
+                  <select
+                    id="practiceArea"
+                    name="practiceArea"
+                    value={formData.practiceArea}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all bg-white"
+                  >
+                    <option value="">Select practice area</option>
+                    <option value="Corporate Law">Corporate Law</option>
+                    <option value="Civil & Criminal Litigation">Civil & Criminal Litigation</option>
+                    <option value="Cross-Border Advisory">Cross-Border Advisory</option>
+                    <option value="Contract Drafting & Compliance">Contract Drafting & Compliance</option>
+                    <option value="Arbitration & Dispute Resolution">Arbitration & Dispute Resolution</option>
+                    <option value="Real Estate & Property Law">Real Estate & Property Law</option>
+                    <option value="General">General</option>
+                  </select>
                 </div>
 
                 <div>
                   <label htmlFor="message" className="block text-sm font-medium text-[#0a1628] mb-2">
-                    Your Message *
+                    Your Message <span className="text-slate-500 font-normal">(Optional)</span>
                   </label>
                   <textarea
                     id="message"
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
-                    required
-                    minLength={5}
                     maxLength={5000}
                     rows={6}
                     className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all resize-none"
-                    placeholder="Tell us about your legal needs..."
+                    placeholder="Tell us about your legal needs (optional)..."
                   />
                 </div>
 
