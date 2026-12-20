@@ -1,17 +1,22 @@
 import { useState } from "react";
-import { Phone, Mail, MapPin, Clock, Send, Building } from "lucide-react";
+import { Phone, Mail, MapPin, Clock, Send, CheckCircle2 } from "lucide-react";
+
+const INITIAL_FORM_STATE = {
+  name: "",
+  email: "",
+  phone: "",
+  location: "",
+  jurisdiction: "",
+  practiceArea: "",
+  message: "",
+  consentAccepted: false,
+  website: "",
+};
 
 export default function Contact() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    location: "",
-    practiceArea: "",
-    message: "",
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM_STATE);
 
-  const [submitted, setSubmitted] = useState(false);
+  const [bookingRef, setBookingRef] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -19,6 +24,7 @@ export default function Contact() {
     e.preventDefault();
     setIsSubmitting(true);
     setErrorMsg("");
+    setBookingRef("");
 
     try {
       const response = await fetch(`/api/contact`, {
@@ -29,19 +35,11 @@ export default function Contact() {
 
       const data = await response.json();
 
-      if (data.success) {
-        setSubmitted(true);
-        setFormData({
-          name: "",
-          email: "",
-          phone: "",
-          location: "",
-          practiceArea: "",
-          message: "",
-        });
-        setTimeout(() => setSubmitted(false), 5000);
+      if (response.ok && data.success) {
+        setBookingRef(data.referenceId || "APJ-CONFIRMED");
+        setFormData(INITIAL_FORM_STATE);
       } else {
-        setErrorMsg(data.error || "Failed to send message. Please try again.");
+        setErrorMsg(data.error || "Failed to book consultation. Please try again.");
       }
     } catch (err) {
       console.error(err);
@@ -54,10 +52,16 @@ export default function Contact() {
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    const target = e.target;
+    const value =
+      target instanceof HTMLInputElement && target.type === "checkbox"
+        ? target.checked
+        : target.value;
+
+    setFormData((prev) => ({
+      ...prev,
+      [target.name]: value,
+    }));
   };
 
 
@@ -88,19 +92,27 @@ export default function Contact() {
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-            {/* Contact Form */}
+            {/* Consultation Form */}
             <div className="lg:col-span-2">
               <h2 className="font-['Playfair_Display'] text-3xl md:text-4xl font-bold text-[#0a1628] mb-4">
-                Send Us a Message
+                Book a Consultation
               </h2>
               <p className="text-slate-600 mb-8 leading-relaxed">
-                Fill out the form below and one of our legal experts will get back to you within 24 hours.
+                Fill out the form below with your details and our legal team will review your consultation request shortly.
               </p>
 
-              {submitted && (
-                <div className="bg-green-50 border border-green-200 text-green-800 p-4 rounded-lg mb-6">
-                  <p className="font-medium">Email Sent Successfully!</p>
-                  <p className="text-sm">We'll be in touch with you shortly.</p>
+              {bookingRef && (
+                <div className="bg-green-50 border border-green-200 text-green-900 p-5 rounded-lg mb-6 flex items-start gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-base">Thank you — Consultation Booked!</p>
+                    <p className="text-sm mt-1">
+                      Your consultation request has been received. Booking Reference ID:{" "}
+                      <span className="font-mono font-bold bg-green-100 px-2 py-0.5 rounded select-all">
+                        {bookingRef}
+                      </span>
+                    </p>
+                  </div>
                 </div>
               )}
               {errorMsg && (
@@ -111,6 +123,23 @@ export default function Contact() {
               )}
 
               <form onSubmit={handleSubmit} className="space-y-6">
+                {/* Honeypot field — invisible to humans, traps automated bots */}
+                <div
+                  aria-hidden="true"
+                  style={{ position: "absolute", left: "-9999px", width: "1px", height: "1px", overflow: "hidden" }}
+                >
+                  <label htmlFor="website">Website</label>
+                  <input
+                    type="text"
+                    id="website"
+                    name="website"
+                    value={formData.website}
+                    onChange={handleChange}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label htmlFor="name" className="block text-sm font-medium text-[#0a1628] mb-2">
@@ -123,8 +152,10 @@ export default function Contact() {
                       value={formData.name}
                       onChange={handleChange}
                       required
+                      minLength={2}
+                      maxLength={150}
                       className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all"
-                      placeholder="Your name"
+                      placeholder="Your full name"
                     />
                   </div>
 
@@ -139,6 +170,7 @@ export default function Contact() {
                       value={formData.email}
                       onChange={handleChange}
                       required
+                      maxLength={254}
                       className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all"
                       placeholder="your@email.com"
                     />
@@ -148,7 +180,7 @@ export default function Contact() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label htmlFor="phone" className="block text-sm font-medium text-[#0a1628] mb-2">
-                      Landline Number
+                      Phone Number *
                     </label>
                     <input
                       type="tel"
@@ -156,14 +188,17 @@ export default function Contact() {
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
+                      required
+                      minLength={7}
+                      maxLength={30}
                       className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all"
-                      placeholder="011-45727781"
+                      placeholder="+91 98XXXXXXXX / +971 50XXXXXXX"
                     />
                   </div>
 
                   <div>
                     <label htmlFor="location" className="block text-sm font-medium text-[#0a1628] mb-2">
-                      Your Location
+                      Your Location *
                     </label>
                     <input
                       type="text"
@@ -171,31 +206,59 @@ export default function Contact() {
                       name="location"
                       value={formData.location}
                       onChange={handleChange}
+                      required
+                      minLength={2}
+                      maxLength={200}
                       className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all"
-                      placeholder="Enter your address or city"
+                      placeholder="City, Country"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="practiceArea" className="block text-sm font-medium text-[#0a1628] mb-2">
-                    Practice Area of Interest
-                  </label>
-                  <select
-                    id="practiceArea"
-                    name="practiceArea"
-                    value={formData.practiceArea}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all"
-                  >
-                    <option value="">Select practice area</option>
-                    <option value="corporate">Corporate Law</option>
-                    <option value="litigation">Civil & Criminal Litigation</option>
-                    <option value="crossborder">Cross-Border Advisory</option>
-                    <option value="contract">Contract Drafting & Compliance</option>
-                    <option value="arbitration">Arbitration & Dispute Resolution</option>
-                    <option value="realestate">Real Estate & Property Law</option>
-                  </select>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="jurisdiction" className="block text-sm font-medium text-[#0a1628] mb-2">
+                      Jurisdiction / Region *
+                    </label>
+                    <select
+                      id="jurisdiction"
+                      name="jurisdiction"
+                      value={formData.jurisdiction}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all bg-white"
+                    >
+                      <option value="">Select jurisdiction</option>
+                      <option value="India">India</option>
+                      <option value="Dubai / UAE">Dubai / UAE</option>
+                      <option value="Abu Dhabi / UAE">Abu Dhabi / UAE</option>
+                      <option value="Cross-Border (India–UAE)">Cross-Border (India–UAE)</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="practiceArea" className="block text-sm font-medium text-[#0a1628] mb-2">
+                      Practice Area of Interest *
+                    </label>
+                    <select
+                      id="practiceArea"
+                      name="practiceArea"
+                      value={formData.practiceArea}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all bg-white"
+                    >
+                      <option value="">Select practice area</option>
+                      <option value="Corporate Law">Corporate Law</option>
+                      <option value="Civil & Criminal Litigation">Civil & Criminal Litigation</option>
+                      <option value="Cross-Border Advisory">Cross-Border Advisory</option>
+                      <option value="Contract Drafting & Compliance">Contract Drafting & Compliance</option>
+                      <option value="Arbitration & Dispute Resolution">Arbitration & Dispute Resolution</option>
+                      <option value="Real Estate & Property Law">Real Estate & Property Law</option>
+                      <option value="General">General</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -208,10 +271,27 @@ export default function Contact() {
                     value={formData.message}
                     onChange={handleChange}
                     required
+                    minLength={5}
+                    maxLength={5000}
                     rows={6}
                     className="w-full px-4 py-3 border border-slate-300 rounded focus:ring-2 focus:ring-[#d4af37] focus:border-transparent transition-all resize-none"
                     placeholder="Tell us about your legal needs..."
                   />
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    id="consentAccepted"
+                    name="consentAccepted"
+                    checked={formData.consentAccepted}
+                    onChange={handleChange}
+                    required
+                    className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0a1628] focus:ring-[#d4af37] cursor-pointer"
+                  />
+                  <label htmlFor="consentAccepted" className="text-sm text-slate-600 cursor-pointer leading-relaxed">
+                    I consent to AP Juris Chambers storing my details *
+                  </label>
                 </div>
 
                 <button
@@ -219,7 +299,7 @@ export default function Contact() {
                   disabled={isSubmitting}
                   className="w-full md:w-auto px-10 py-4 bg-[#d4af37] text-[#0a1628] rounded hover:bg-[#b8941f] transition-all duration-300 font-bold inline-flex items-center justify-center gap-2 shadow-lg hover:shadow-xl transform hover:-translate-y-1 disabled:opacity-70 disabled:hover:translate-y-0 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? "Sending..." : "Send Message"}
+                  {isSubmitting ? "Booking..." : "Book Consultation"}
                   {!isSubmitting && <Send className="w-5 h-5" />}
                 </button>
               </form>
